@@ -10,6 +10,18 @@ function loadAuth(records, openid = 'openid-1') {
   return cloud.main
 }
 
+test('登录和天气云函数在忽略锁文件时也固定兼容 Node 16 的 sax', () => {
+  // 生产包曾由 xml2js 引入 sax 2，加载 SDK 时就会因缺少 WritableStream 退出。
+  for (const name of ['auth', 'weather-alert']) {
+    const pkg = require(`../cloudfunctions/${name}/package.json`)
+    const { packages } = require(`../cloudfunctions/${name}/package-lock.json`)
+    assert.equal(pkg.dependencies.sax, '1.6.1', name)
+    assert.equal(pkg.overrides.sax, pkg.dependencies.sax, name)
+    assert.equal(packages[''].dependencies.sax, pkg.dependencies.sax, name)
+    assert.equal(packages['node_modules/sax'].version, pkg.dependencies.sax, name)
+  }
+})
+
 test('未知操作返回实际操作和源码标识，资料操作正常命中', async () => {
   const main = loadAuth({ users: [{ _id: 'user', openid: 'openid-1' }] })
   const unknown = await main({ action: 'invalid-action' })

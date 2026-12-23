@@ -4,6 +4,10 @@
   "description": "账号认证、授权数据访问与清理",
   "main": "index.js",
   "dependencies": {
+    "sax": "1.6.1",
     "wx-server-sdk": "2.6.3"
+  },
+  "overrides": {
+    "sax": "1.6.1"
   }
 }
