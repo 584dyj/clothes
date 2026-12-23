@@ -126,13 +126,20 @@
       <text class="label">备注</text>
       <textarea class="textarea" placeholder="{{_focus.note ? '' : '还有要记录的内容是……'}}" value="{{note}}" disabled="{{saving}}" data-field="note" bindinput="onNoteInput" bindfocus="onFieldFocus" bindblur="onFieldBlur" />
     </view>
+
+    <checkbox-group wx:if="{{!id}}" class="reuse-options" bindchange="onReuseFieldsChange">
+      <view class="reuse-title">下一件沿用</view>
+      <label class="reuse-choice">
+        <checkbox value="brand" checked="{{reuseBrand}}" disabled="{{saving || scanning || editingImage}}" aria-label="下一件沿用品牌" />
+        <view class="season-chip {{reuseBrand ? 'season-active' : ''}}">品牌</view>
+      </label>
+      <label class="reuse-choice">
+        <checkbox value="season" checked="{{reuseSeason}}" disabled="{{saving || scanning || editingImage}}" aria-label="下一件沿用季节" />
+        <view class="season-chip {{reuseSeason ? 'season-active' : ''}}">季节</view>
+      </label>
+    </checkbox-group>
   </view>
 
-  <checkbox-group wx:if="{{!id}}" class="reuse-options" bindchange="onReuseFieldsChange">
-    <view class="reuse-hint">保存并继续时，仅本次连续添加沿用</view>
-    <label><checkbox value="brand" checked="{{reuseBrand}}" color="#3a3835" disabled="{{saving || scanning || editingImage}}" />品牌</label>
-    <label><checkbox value="season" checked="{{reuseSeason}}" color="#3a3835" disabled="{{saving || scanning || editingImage}}" />季节</label>
-  </checkbox-group>
   <view class="form-actions">
     <button wx:if="{{id}}" class="btn-danger" bindtap="onDelete" disabled="{{saving || editingImage || !ready}}">删除</button>
     <button class="btn-primary" bindtap="onSave" disabled="{{saving || scanning || editingImage || !ready}}">保存</button>

@@ -284,6 +284,21 @@
   padding: 18rpx 20rpx 22rpx;
 }
 
+.insight-body.tappable {
+  position: relative;
+  padding-right: 48rpx;
+}
+
+.insight-body.tappable::after {
+  content: "›";
+  position: absolute;
+  right: 20rpx;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9a958c;
+  font-size: 36rpx;
+}
+
 .insight-label {
   color: #9a958c;
   font-size: 22rpx;
@@ -313,16 +328,8 @@
   margin: 16rpx 0;
 }
 
-.btn-secondary {
-  background: #ffffff;
-  color: #3a3835;
-  border: 1rpx solid #3a3835;
-  border-radius: 44rpx;
-  font-size: 30rpx;
-}
-
-.btn-secondary::after {
-  border: none;
+.backup-card .reminder-actions {
+  margin-bottom: 16rpx;
 }
 
 .cleanup-hint {

@@ -36,7 +36,7 @@
   </view>
 
   <view wx:if="{{loading}}" class="empty">加载中…</view>
-  <view wx:elif="{{items.length === 0}}" class="empty">{{filterSeasons.length || filterSubs.length ? '没有符合筛选条件的衣物' : '该类别下还没有衣物'}}</view>
+  <view wx:elif="{{items.length === 0}}" class="empty">{{brand ? '该品牌下还没有衣物' : (filterSeasons.length || filterSubs.length ? '没有符合筛选条件的衣物' : '该类别下还没有衣物')}}</view>
   <view wx:else class="grid">
     <view
       wx:for="{{items}}"
@@ -55,6 +55,7 @@
       <view class="item-info">
         <view class="item-name">{{item.name}}</view>
         <view>
+          <text class="tag" wx:if="{{brand && item.category}}">{{item.category}}</text>
           <text class="tag" wx:if="{{item.subcategory}}">{{item.subcategory}}</text>
           <text class="tag" wx:if="{{item.size}}">{{item.size}}</text>
           <text class="tag" wx:if="{{item.color}}">{{item.color}}</text>

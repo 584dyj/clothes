@@ -160,10 +160,56 @@
   box-sizing: border-box;
 }
 
-.reuse-options { margin-bottom: 24rpx; color: #6b675f; font-size: 26rpx; }
-.reuse-hint { margin-bottom: 12rpx; color: #9a958c; font-size: 24rpx; }
-.reuse-options label { display: inline-flex; align-items: center; margin-right: 32rpx; min-height: 72rpx; }
-.reuse-options checkbox { transform: scale(0.8); }
+.reuse-options {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 16rpx 0 8rpx;
+  color: #6b675f;
+}
+
+.reuse-title {
+  display: flex;
+  align-items: center;
+  margin-right: auto;
+}
+
+.reuse-title::before {
+  content: "";
+  width: 18rpx;
+  height: 18rpx;
+  margin: 6rpx 14rpx 0 6rpx;
+  border: 2rpx solid currentColor;
+  border-radius: 4rpx;
+  background: #fff;
+  box-shadow: -6rpx -6rpx 0 -2rpx #fff, -6rpx -6rpx currentColor;
+}
+
+.reuse-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.reuse-choice checkbox { position: absolute; opacity: 0; }
+.reuse-choice .season-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 148rpx;
+  margin-right: 0;
+}
+
+.reuse-choice .season-active::before {
+  content: "";
+  width: 10rpx;
+  height: 18rpx;
+  margin: 0 14rpx 4rpx 0;
+  border: solid currentColor;
+  border-width: 0 3rpx 3rpx 0;
+  transform: rotate(45deg);
+}
 
 .form-locked { pointer-events: none; }
 .btn-secondary {

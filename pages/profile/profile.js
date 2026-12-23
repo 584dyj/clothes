@@ -119,6 +119,7 @@ Page({
       return (Number(current.price) || 0) > (Number(highest.price) || 0) ? current : highest
     })
     return {
+      _id: item._id,
       name: item.name || '未命名衣物',
       price: Math.round((Number(item.price) || 0) * 100) / 100,
       imageFileID: item.imageFileID || ''
@@ -137,6 +138,16 @@ Page({
     // logo 徽章：取品牌名首字符（中文品牌取首个汉字，英文取首字母大写）
     const initial = Array.from(name)[0].toUpperCase()
     return { name, count: counts[name], initial }
+  },
+
+  onMostExpensiveTap() {
+    const id = this.data.mostExpensive?._id
+    if (id) wx.navigateTo({ url: `/pages/item-detail/item-detail?id=${encodeURIComponent(id)}` })
+  },
+
+  onFavoriteBrandTap() {
+    const name = this.data.favoriteBrand?.name
+    if (name) wx.navigateTo({ url: `/pages/category/category?brand=${encodeURIComponent(name)}` })
   },
 
   onToggleOtherLogos() {

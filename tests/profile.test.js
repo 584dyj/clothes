@@ -18,11 +18,11 @@ const daysAgo = n => { const date = new Date(); date.setDate(date.getDate() - n)
 
 test('最贵衣物按数值价格计算', () => {
   const result = page.findMostExpensive([
-    { name: '外套', price: '399.9', imageFileID: 'cloud://coat' },
+    { _id: 'coat', name: '外套', price: '399.9', imageFileID: 'cloud://coat' },
     { name: '衬衫', price: 199 }
   ])
 
-  assert.deepEqual(result, { name: '外套', price: 399.9, imageFileID: 'cloud://coat' })
+  assert.deepEqual(result, { _id: 'coat', name: '外套', price: 399.9, imageFileID: 'cloud://coat' })
 })
 
 test('最常用品牌按衣物件数计算并忽略空品牌', () => {
@@ -39,6 +39,36 @@ test('最常用品牌按衣物件数计算并忽略空品牌', () => {
 test('空衣橱返回空偏好', () => {
   assert.equal(page.findMostExpensive([]), null)
   assert.equal(page.findFavoriteBrand([]), null)
+})
+
+test('衣橱偏好空态不跳转，零元衣物可查看，品牌列表跨类别并在详情返回后刷新', async () => {
+  const brand = 'A&B 100%'
+  const items = [
+    { _id: 'coat', category: '外套', brand: ` ${brand} `, price: 0 },
+    { _id: 'shoes', category: '鞋', brand },
+    { _id: 'other', category: '鞋', brand: brand.toLowerCase() }
+  ]
+  const urls = []
+  const wx = { navigateTo: ({ url }) => urls.push(url), setNavigationBarTitle: ({ title }) => assert.equal(title, brand) }
+  const db = { listItems: async () => items, listWearRecords: async () => [] }
+  const profile = loadPage('profile', db, wx, { profile: async () => ({}) })
+  profile.onMostExpensiveTap()
+  profile.onFavoriteBrandTap()
+  assert.deepEqual(urls, [])
+  await profile.loadData()
+  profile.onMostExpensiveTap()
+  profile.onFavoriteBrandTap()
+  assert.deepEqual(urls, ['/pages/item-detail/item-detail?id=coat', '/pages/category/category?brand=' + encodeURIComponent(brand)])
+
+  const list = loadPage('category', db, wx)
+  await list.onLoad({ brand: urls[1].split('brand=')[1] })
+  assert.equal(list.data.items.length, profile.data.favoriteBrand.count)
+  assert.deepEqual(Array.from(list.data.items, item => item._id).sort(), ['coat', 'shoes'])
+  list.onItemTap({ currentTarget: { dataset: { id: 'shoes' } } })
+  assert.equal(urls[2], '/pages/item-detail/item-detail?id=shoes')
+  items[1].brand = '新品牌'
+  await list.onShow()
+  assert.deepEqual(Array.from(list.data.items, item => item._id), ['coat'])
 })
 
 test('品牌图标跟随账号和品牌，换榜再回榜、更换、取消及删除互不干扰', async () => {

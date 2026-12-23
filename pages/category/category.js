@@ -28,7 +28,8 @@ Page({
   data: {
     loadError: '',
     category: '',
-    items: [],        // 该类别全部衣物（季节筛选 + 排序后）
+    brand: '',
+    items: [],        // 该类别或品牌的衣物（筛选和排序后）
     sortKey: 'time',  // time | price
     sortDesc: true,
     timeMark: '↓',    // 排序箭头，WXML 不适合嵌套三元，预计算
@@ -43,20 +44,22 @@ Page({
   },
 
   async onLoad(options) {
-    const category = decodeURIComponent(options.category || '')
+    const brand = decodeURIComponent(options.brand || '').trim()
+    const category = brand ? '' : decodeURIComponent(options.category || '')
     this.setData({
+      brand,
       category,
       showSeasonFilter: SEASON_FILTER_CATEGORIES.indexOf(category) >= 0,
       showSubFilter: category === SUB_FILTER_CATEGORY
     })
-    wx.setNavigationBarTitle({ title: category || '类别' })
+    wx.setNavigationBarTitle({ title: brand || category || '类别' })
     this.syncSeasonChips()
     this.syncSubChips()
     if (!await auth.ensureLogin()) {
       this.setData({ loading: false, loadError: '登录校验未完成，请重试' })
       return
     }
-    this.loadItems()
+    return this.loadItems()
   },
 
   syncSeasonChips() {
@@ -75,7 +78,7 @@ Page({
 
   onShow() {
     // 首次进入由 onLoad 加载；这里只处理从编辑页返回后的刷新
-    if (this.data.category && !this.data.loading) this.loadItems()
+    if ((this.data.category || this.data.brand) && !this.data.loading) return this.loadItems()
   },
 
   async loadItems(force = false) {
@@ -85,9 +88,11 @@ Page({
     try {
       const all = await db.listItems(force)
       this._loaded = true
-      const category = this.data.category
-      // 留存类别全集，季节筛选在 applySort 里叠加，避免重复拉取
-      this._categoryItems = all.filter(item => item.category === category)
+      const { brand, category } = this.data
+      // 与个人页的品牌件数统计保持一致，包含所有类别。
+      this._categoryItems = brand
+        ? all.filter(item => (item.brand || '').trim() === brand)
+        : all.filter(item => item.category === category)
       this.setData({ loading: false })
       this.applySort()
     } catch (e) {
