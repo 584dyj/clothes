@@ -67,13 +67,13 @@
 
     <!-- 底部操作等宽排列，状态动作仅在编辑已有贴纸时显示 -->
     <view class="actions">
-      <button class="btn-primary" bindtap="onSave" disabled="{{saving || !ready}}">{{saving ? '保存中…' : '保存'}}</button>
       <block wx:if="{{id}}">
+        <button class="btn-danger" bindtap="onDelete" disabled="{{saving || acting}}">删除</button>
         <button wx:if="{{status === 'wishlist'}}" class="btn-plain" bindtap="onConvert" disabled="{{saving || acting}}">转为库存</button>
         <button wx:elif="{{status === 'done'}}" class="btn-plain" bindtap="onRevertDone" disabled="{{saving || acting}}">撤销完成</button>
         <button wx:else class="btn-plain" bindtap="onOpenDoneSheet" disabled="{{saving || acting}}">标记已拼贴</button>
-        <button class="btn-danger" bindtap="onDelete" disabled="{{saving || acting}}">删除</button>
       </block>
+      <button class="btn-primary" bindtap="onSave" disabled="{{saving || !ready}}">{{saving ? '保存中…' : '保存'}}</button>
     </view>
   </view>
 

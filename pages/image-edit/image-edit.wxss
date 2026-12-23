@@ -4,6 +4,7 @@ page { background: #232220; color: #ffffff; }
 .hint { margin: 12rpx 0 24rpx; color: #c9c5bd; font-size: 24rpx; }
 .crop-frame { position: relative; margin: 0 auto; background: #151412; overflow: hidden; }
 .crop-canvas { display: block; }
+.logo-canvas { background: #fff; }
 .crop-grid { position: absolute; inset: 0; box-sizing: border-box; border: 2rpx solid #ffffff; pointer-events: none; }
 .grid-line { position: absolute; background: rgba(255, 255, 255, 0.55); }
 .vertical { top: 0; bottom: 0; width: 1rpx; }

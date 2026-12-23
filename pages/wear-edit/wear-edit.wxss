@@ -246,10 +246,8 @@
   text-align: center;
 }
 
-.wear-form-content .save-btn {
-  width: 100%;
-  margin: 0 0 24rpx;
-  box-sizing: border-box;
+.wear-form-content .form-actions {
+  margin-bottom: 24rpx;
 }
 
 /* 「保存并记为穿搭」降级为文字链接，不抢主按钮 */

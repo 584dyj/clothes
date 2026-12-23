@@ -1,8 +1,8 @@
 <view class="page">
-  <view class="title">调整衣物照片</view>
-  <view class="hint">框内即衣物照片的显示区域 · 3:4</view>
+  <view class="title">{{logo ? '调整品牌图标' : '调整衣物照片'}}</view>
+  <view class="hint">{{logo ? '方框内的图案将显示在品牌卡片上' : '框内即衣物照片的显示区域 · 3:4'}}</view>
   <view class="crop-frame" style="width: {{frameWidth}}px; height: {{frameHeight}}px;" catchtouchstart="onTouchStart" catchtouchmove="onTouchMove" catchtouchend="onTouchEnd" catchtouchcancel="onTouchEnd">
-    <canvas id="cropCanvas" type="2d" class="crop-canvas" style="width: {{frameWidth}}px; height: {{frameHeight}}px;" aria-label="衣物照片裁剪预览" />
+    <canvas id="cropCanvas" type="2d" class="crop-canvas {{logo ? 'logo-canvas' : ''}}" style="width: {{frameWidth}}px; height: {{frameHeight}}px;" aria-label="图片裁剪预览" />
     <view wx:if="{{ready}}" class="crop-grid" aria-hidden="true">
       <view class="grid-line vertical first"></view><view class="grid-line vertical second"></view>
       <view class="grid-line horizontal first"></view><view class="grid-line horizontal second"></view>
@@ -21,6 +21,6 @@
   </view>
   <view class="actions">
     <button class="cancel" bindtap="onCancel" disabled="{{exporting}}">取消</button>
-    <button class="confirm" bindtap="onConfirm" loading="{{exporting}}" disabled="{{!ready || exporting}}">使用裁剪照片</button>
+    <button class="confirm" bindtap="onConfirm" loading="{{exporting}}" disabled="{{!ready || exporting}}">{{logo ? '使用此图标' : '使用裁剪照片'}}</button>
   </view>
 </view>

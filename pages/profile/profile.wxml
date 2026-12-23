@@ -55,13 +55,34 @@
           </view>
         </view>
         <view class="insight-card card">
-          <view class="insight-image insight-placeholder brand-placeholder">{{favoriteBrand ? favoriteBrand.initial : 'B'}}</view>
+          <button class="brand-logo" bindtap="onBrandLogoTap" disabled="{{!favoriteBrand || logoSaving || loggingOut || backupBusy}}"
+            aria-label="{{favoriteBrand ? (brandLogoFileID ? '管理品牌图标' : '上传品牌图标') : '暂无品牌'}}">
+            <image wx:if="{{brandLogoFileID && !logoLoadFailed}}" class="insight-image" src="{{brandLogoFileID}}"
+              mode="aspectFit" data-file="{{brandLogoFileID}}" binderror="onBrandLogoError" />
+            <view wx:else class="insight-image insight-placeholder brand-placeholder">{{favoriteBrand ? favoriteBrand.initial : 'B'}}</view>
+            <text wx:if="{{favoriteBrand}}" class="logo-action">{{logoSaving ? '处理中…' : (brandLogoFileID ? '管理图标' : '上传图标')}}</text>
+          </button>
           <view class="insight-body">
             <view class="insight-label">最喜欢的品牌</view>
             <view class="insight-name">{{favoriteBrand ? favoriteBrand.name : '暂无品牌'}}</view>
             <view wx:if="{{favoriteBrand}}" class="insight-meta">{{favoriteBrand.count}} 件衣物</view>
           </view>
         </view>
+      </view>
+
+      <view wx:if="{{otherBrandLogos.length}}" class="account-card card">
+        <button class="other-logos" bindtap="onToggleOtherLogos" aria-expanded="{{showOtherLogos}}">
+          <text>其他已存品牌图标（{{otherBrandLogos.length}}）</text>
+          <text>{{showOtherLogos ? '收起' : '查看'}}</text>
+        </button>
+        <block wx:if="{{showOtherLogos}}">
+          <view wx:for="{{otherBrandLogos}}" wx:key="fileID" class="info-row">
+            <image src="{{item.fileID}}" class="logo-thumb" mode="aspectFit" lazy-load />
+            <text class="info-value">{{item.name}}</text>
+            <button class="logo-delete" size="mini" bindtap="onBrandLogoTap" data-remove="{{item.fileID}}"
+              disabled="{{logoSaving || loggingOut || backupBusy}}" aria-label="删除{{item.name}}的图标">删除</button>
+          </view>
+        </block>
       </view>
 
       <view class="section-title">提醒</view>

@@ -78,7 +78,3 @@
   font-size: 28rpx;
   box-sizing: border-box;
 }
-
-.save-btn {
-  margin-bottom: 24rpx;
-}

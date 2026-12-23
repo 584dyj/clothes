@@ -41,7 +41,7 @@ test('双指缩放围绕手势中心，同时平移，缩放上限后不会继�
   assert.deepEqual(zoomCrop(maximum, 2), maximum)
 })
 
-function setup({ cloudError = false, decodeError = false, exportError = false } = {}) {
+function setup({ cloudError = false, decodeError = false, exportError = false, mode } = {}) {
   const emitted = [], calls = [], handlers = {}, transforms = []
   let back = 0
   const ctx = Object.fromEntries(['clearRect', 'save', 'translate', 'rotate', 'scale', 'drawImage', 'restore']
@@ -61,10 +61,28 @@ function setup({ cloudError = false, decodeError = false, exportError = false } 
   page.getOpenerEventChannel = () => ({ on: (name, callback) => { handlers[name] = callback }, emit: (...args) => emitted.push(args) })
   page.createSelectorQuery = () => ({ select() { return this }, fields() { return this },
     exec(callback) { callback([{ node: canvas, left: 20, top: 100, width: 300, height: 400 }]) } })
-  page.onLoad()
+  page.onLoad({ mode })
   handlers.imageSource({ path: 'cloud://existing' })
   return { page, canvas, emitted, calls, transforms, back: () => back }
 }
+
+test('品牌图标正方形裁剪默认完整容纳横图，旋转、重置后按方形导出', async () => {
+  const { page, canvas, calls } = setup({ mode: 'logo' })
+  page.onReady()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(page.data.frameWidth, page.data.frameHeight)
+  assert.equal(canvas.width, canvas.height)
+  assert.equal(page._crop.width * page._crop.scale, canvas.width)
+  assert.equal(page._crop.y, canvas.height / 2)
+  page.onRotate()
+  assert.ok(Math.abs(page._crop.width * page._crop.scale - canvas.height) < 1e-8)
+  page.onZoomIn()
+  page.onReset()
+  assert.deepEqual(page._crop, createCrop(1200, 800, WIDTH))
+  await page.onConfirm()
+  const output = calls.find(row => row[0] === 'export')[1]
+  assert.deepEqual([output.width, output.height, output.destWidth, output.destHeight, output.fileType], [WIDTH, WIDTH, 480, 480, 'png'])
+})
 
 test('已有云图片下载解码后进入小程序内画布，导出与预览共用旋转和位置', async () => {
   const { page, canvas, emitted, calls, transforms, back } = setup()

@@ -90,12 +90,13 @@ test('完整备份含原图与六类业务数据，跨账号恢复映射引用�
 })
 
 test('备份恢复保留未填价格与明确0元', async () => {
-  const { cloud, tools } = setup({ clothes: [clothes('unknown', { price: null }), clothes('free', { price: 0 })] })
+  const { cloud, tools } = setup({ clothes: [clothes('unknown', { price: null }), clothes('free', { name: '圆领卫衣', category: '卫衣', price: 0 })] })
   const exported = await tools.exportBackup()
   cloud.setOpenid('b')
   const archive = await tools.inspectBackup(exported.path)
   await tools.restoreBackup(archive)
   assert.deepEqual(cloud.records.clothes.filter(row => row._openid === 'b').map(row => row.price).sort(), [0, null])
+  assert.equal(cloud.records.clothes.find(row => row._openid === 'b' && row.name === '圆领卫衣').category, '卫衣')
   await archive.cleanup()
 })
 

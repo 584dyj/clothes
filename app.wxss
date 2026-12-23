@@ -26,6 +26,17 @@ page {
   font-size: 30rpx;
 }
 
+.form-actions {
+  display: flex;
+  gap: 24rpx;
+}
+
+.form-actions button {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
 .empty {
   text-align: center;
   color: #9a958c;

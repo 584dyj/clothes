@@ -6,7 +6,7 @@ const { priceOf } = require('../../utils/money')
 const app = getApp()
 
 // 服装类别开放季节筛选，其余类别（配饰、挂件、包袋、鞋、其他）不显示
-const SEASON_FILTER_CATEGORIES = ['外套', '马甲', '短袖', '长袖', '衬衫', '羽绒服', '保暖衣', '毛衣', '家居服', '连衣裙', '长裙', '短裙', '长裤', '短裤']
+const SEASON_FILTER_CATEGORIES = ['外套', '马甲', '短袖', '长袖', '衬衫', '卫衣', '羽绒服', '保暖衣', '毛衣', '家居服', '连衣裙', '长裙', '短裙', '长裤', '短裤']
 // 配饰有二级分类，详情页底部显示类型筛选
 const SUB_FILTER_CATEGORY = '配饰'
 

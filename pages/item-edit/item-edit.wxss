@@ -160,21 +160,10 @@
   box-sizing: border-box;
 }
 
-.form-actions {
-  display: flex;
-  gap: 24rpx;
-}
-
 .reuse-options { margin-bottom: 24rpx; color: #6b675f; font-size: 26rpx; }
 .reuse-hint { margin-bottom: 12rpx; color: #9a958c; font-size: 24rpx; }
 .reuse-options label { display: inline-flex; align-items: center; margin-right: 32rpx; min-height: 72rpx; }
 .reuse-options checkbox { transform: scale(0.8); }
-
-.form-actions button {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
 
 .form-locked { pointer-events: none; }
 .btn-secondary {

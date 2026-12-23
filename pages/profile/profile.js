@@ -34,6 +34,11 @@ Page({
     registerCode: '',
     mostExpensive: null,
     favoriteBrand: null,
+    brandLogoFileID: '',
+    otherBrandLogos: [],
+    showOtherLogos: false,
+    logoSaving: false,
+    logoLoadFailed: false,
     cityName: '',
     locating: false,
     weatherStateText: '',
@@ -66,15 +71,16 @@ Page({
   },
 
   async loadData(force = false) {
-    this.refreshCleanupStatus()
+    if (this._loading || this.data.logoSaving) return
     this.setData({ loadError: '' })
-    if (this._loading) return
     this._loading = true
     if (!this._loaded) this.setData({ loading: true })
     try {
       const [profile, items, wearRecords] = await Promise.all([auth.profile(), db.listItems(force), db.listWearRecords(force)])
       const mostExpensive = this.findMostExpensive(items)
       const favoriteBrand = this.findFavoriteBrand(items)
+      const logos = profile.brandLogos || []
+      const logo = favoriteBrand && logos.find(row => row.name.toLowerCase() === favoriteBrand.name.toLowerCase())
       const username = profile.username || ''
       const now = new Date()
       const pad = n => String(n).padStart(2, '0')
@@ -83,12 +89,16 @@ Page({
       this.setData({
         loading: false,
         username,
+        pendingCleanup: profile.pendingCleanup === true,
         avatarText: Array.from(username)[0] || '我',
         avatarFileID: profile.avatarFileID || '',
         registerCode: profile.registerCode || '未记录',
         cityName: profile.cityName || '',
         mostExpensive,
         favoriteBrand,
+        brandLogoFileID: logo?.fileID || '',
+        otherBrandLogos: logos.filter(row => row !== logo),
+        logoLoadFailed: false,
         hasWearRecords: wearRecords.length > 0,
         streakDays: streak.streakDays(wearRecords, today),
         monthCheckins: streak.monthDays(wearRecords, today)
@@ -127,6 +137,70 @@ Page({
     // logo 徽章：取品牌名首字符（中文品牌取首个汉字，英文取首字母大写）
     const initial = Array.from(name)[0].toUpperCase()
     return { name, count: counts[name], initial }
+  },
+
+  onToggleOtherLogos() {
+    this.setData({ showOtherLogos: !this.data.showOtherLogos })
+  },
+
+  onBrandLogoError(e) {
+    if (e.currentTarget.dataset.file === this.data.brandLogoFileID) this.setData({ logoLoadFailed: true })
+  },
+
+  async onBrandLogoTap(e) {
+    const { favoriteBrand, brandLogoFileID, otherBrandLogos, logoSaving, loggingOut, backupBusy } = this.data
+    if (logoSaving || loggingOut || backupBusy) return
+    if (this._loading) return wx.showToast({ title: '正在刷新品牌，请稍后再试', icon: 'none' })
+    const removeID = e?.currentTarget?.dataset?.remove
+    const brand = removeID ? otherBrandLogos.find(row => row.fileID === removeID) : favoriteBrand
+    if (!brand) return
+    const name = brand.name, previousFileID = removeID || brandLogoFileID
+    this.setData({ logoSaving: true })
+    let fileID = '', committed = false, saving = false, message = ''
+    try {
+      const remove = !!removeID || !!previousFileID && await new Promise((resolve, reject) => wx.showActionSheet({
+        alertText: name, itemList: ['更换品牌图标', '删除品牌图标'],
+        success: result => resolve(result.tapIndex === 1), fail: reject
+      }))
+      let path
+      if (remove) {
+        const confirmed = await new Promise(resolve => wx.showModal({
+          title: '删除品牌图标', content: `删除「${name}」的图标？衣物和品牌记录会保留。`,
+          confirmText: '删除', confirmColor: '#c0504d', success: result => resolve(result.confirm), fail: () => resolve(false)
+        }))
+        if (!confirmed) return
+      } else {
+        const source = await db.chooseImage(['album'])
+        if (this._unloaded) return
+        path = await db.editImage(source, 'logo')
+      }
+      if (this._unloaded) return
+      saving = true
+      wx.showLoading({ title: '保存图标…', mask: true })
+      if (!remove) {
+        fileID = await db.uploadImage(path, 'avatars')
+        if (!fileID) throw new Error('图标上传失败，请重试')
+      }
+      if (this._unloaded) return
+      await auth.updateProfile({ brandLogo: { name, fileID, previousFileID } })
+      committed = true
+      if (!this._unloaded && removeID) {
+        this.setData({ otherBrandLogos: otherBrandLogos.filter(row => row.fileID !== removeID) })
+      } else if (!this._unloaded && this.data.favoriteBrand?.name === name) {
+        this.setData({ brandLogoFileID: fileID, logoLoadFailed: false })
+      }
+      if (previousFileID && !await db.removeImage(previousFileID)) message = '图标已更新，旧图清理待重试'
+    } catch (error) {
+      if (!/cancel/i.test(error.errMsg || error.message || '')) message = error.message || '品牌图标保存失败，请重试'
+    } finally {
+      if (saving) wx.hideLoading()
+      if (fileID && !committed) await db.removeImage(fileID)
+      if (!this._unloaded) {
+        this.setData({ logoSaving: false })
+        if (message) wx.showToast({ title: message, icon: 'none' })
+        if (saving) this.refreshCleanupStatus()
+      }
+    }
   },
 
   onStickersTap() {

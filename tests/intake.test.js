@@ -69,6 +69,47 @@ test('批量设置复用品牌建议，识别重试保留人工品牌季节，�
   assert.deepEqual(Array.from(batch.card('a').seasons), ['夏'])
 })
 
+test('批量卡片和批量设置可联想同批品牌，排除当前输入，离线仍可选填', async () => {
+  const batch = loadComponent('batch-panel', { listBrands: async () => { throw Error('offline') } })
+  await batch.attached()
+  batch.setData({ cards: [card('a'), card('b', { brand: '' })] })
+  const input = (key, value) => batch.onInput({ currentTarget: { dataset: { key, field: 'brand' } }, detail: { value } })
+  input('a', ' New Balance ')
+  assert.deepEqual(Array.from(batch.data.brandSuggestions), [])
+  await batch.onBrandFocus(event('b'))
+  input('b', 'bal')
+  assert.deepEqual(Array.from(batch.data.brandSuggestions), ['New Balance'])
+  const pick = key => batch.onBrandPick({ currentTarget: { dataset: { key, brand: 'New Balance' } } })
+  pick('a')
+  assert.equal(batch.card('b').brand, 'bal')
+  pick('b')
+  assert.equal(batch.card('b').brand, 'New Balance')
+  assert.equal(batch.card('a').brand, ' New Balance ')
+  batch.onBulkToggle()
+  batch.onBulkBrandInput({ detail: { value: ' NE' } })
+  await batch.onBrandFocus(event('bulk'))
+  assert.deepEqual(Array.from(batch.data.brandSuggestions), ['New Balance'])
+  pick('bulk')
+  assert.equal(batch.data.bulkBrand, 'New Balance')
+  assert.equal(batch.card('a').brand, ' New Balance ')
+})
+
+test('批量联想合并已存品牌和同批候选，选中后迟到的结果不会重开列表', async () => {
+  let finish
+  const batch = loadComponent('batch-panel', { listBrands: () => new Promise(resolve => { finish = resolve }) })
+  await batch.attached()
+  batch.setData({ cards: [card('a', { brand: 'Nike' }), card('b', { brand: 'ni' })] })
+  const pending = batch.onBrandFocus(event('b'))
+  assert.deepEqual(Array.from(batch.data.brandSuggestions), ['Nike'])
+  batch.onBrandPick({ currentTarget: { dataset: { key: 'b', brand: 'Nike' } } })
+  finish(['NIKE', 'Uniqlo'])
+  await pending
+  assert.equal(batch.data.brandSuggestions.length, 0)
+  batch.onBulkToggle()
+  batch.onBulkBrandInput({ detail: { value: 'ni' } })
+  assert.deepEqual(Array.from(batch.data.brandSuggestions), ['Nike', 'Uniqlo'])
+})
+
 test('批量选择随移除重算，全部移除后退出设置，允许重新选图', async () => {
   const batch = loadComponent('batch-panel')
   await batch.attached()

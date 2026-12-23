@@ -13,6 +13,11 @@ test('裁剪入口通过事件通道传递本地或云图片，确认、取消�
   assert.equal(await db.editImage('/local.jpg'), '/edited.jpg')
   assert.equal(await db.editImage('cloud://photo'), '/edited.jpg')
   assert.deepEqual(calls, [['imageSource', '/local.jpg'], ['imageSource', 'cloud://photo']])
+  global.wx.navigateTo = options => {
+    assert.equal(options.url, '/pages/image-edit/image-edit?mode=logo')
+    options.events.imageEdited({ path: '/logo.png' })
+  }
+  assert.equal(await db.editImage('/image.png', 'logo'), '/logo.png')
   global.wx.navigateTo = options => options.events.imageEditCancelled()
   await assert.rejects(db.editImage('/local.jpg'), /cancel/)
   global.wx.navigateTo = options => options.fail({ errMsg: 'navigation failed' })

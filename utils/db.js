@@ -29,8 +29,9 @@ function chooseImage(sourceType = ['album', 'camera']) {
   })
 }
 
-async function editImage(path) {
-  return new Promise((resolve, reject) => wx.navigateTo({ url: '/pages/image-edit/image-edit',
+async function editImage(path, mode) {
+  const url = '/pages/image-edit/image-edit' + (mode === 'logo' ? '?mode=logo' : '')
+  return new Promise((resolve, reject) => wx.navigateTo({ url,
     events: {
       imageEdited: result => result?.path ? resolve(result.path) : reject(new Error('未生成裁剪照片，请重试')),
       imageEditCancelled: () => reject(new Error('cancel'))

@@ -3,10 +3,13 @@ const { WIDTH, HEIGHT, createCrop, clampCrop, zoomCrop, rotateCrop } = require('
 Page({
   data: { frameWidth: 240, frameHeight: 320, ready: false, exporting: false, loadError: '' },
 
-  onLoad() {
+  onLoad(options = {}) {
+    const logo = options.mode === 'logo'
+    if (logo) wx.setNavigationBarTitle({ title: '调整品牌图标' })
+    this._height = logo ? WIDTH : HEIGHT
     const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()
-    const width = Math.floor(Math.max(120, Math.min(info.windowWidth - 48, (info.windowHeight - 230) * 3 / 4)))
-    this.setData({ frameWidth: width, frameHeight: width * 4 / 3 })
+    const width = Math.floor(Math.max(120, Math.min(info.windowWidth - 48, (info.windowHeight - 230) * WIDTH / this._height)))
+    this.setData({ logo, frameWidth: width, frameHeight: width * this._height / WIDTH })
     this._channel = this.getOpenerEventChannel()
     this._channel.on('imageSource', ({ path }) => {
       this._source = path
@@ -22,7 +25,7 @@ Page({
       if (!rows[0]?.node) { this.setData({ loadError: '裁剪画布初始化失败，请重新加载' }); return }
       this._canvas = rows[0].node
       this._bounds = rows[0]
-      this._canvas.width = WIDTH; this._canvas.height = HEIGHT
+      this._canvas.width = WIDTH; this._canvas.height = this._height
       this._context = this._canvas.getContext('2d')
       if (this._source) this.loadImage()
     })
@@ -47,12 +50,12 @@ Page({
         image.src = path
       })
       if (!current()) return
-      this._crop = createCrop(image.width, image.height)
+      this._crop = createCrop(image.width, image.height, this._height)
       this._image = image
       this.draw()
       this.setData({ ready: true })
     } catch (error) {
-      console.error('衣物照片裁剪加载失败', error)
+      console.error('裁剪图片加载失败', error)
       if (current()) this.setData({ loadError: error.message || error.errMsg || '照片读取失败，请重试' })
     }
   },
@@ -61,7 +64,7 @@ Page({
 
   draw() {
     const ctx = this._context, crop = this._crop
-    ctx.clearRect(0, 0, WIDTH, HEIGHT)
+    ctx.clearRect(0, 0, WIDTH, this._height)
     ctx.save()
     ctx.translate(crop.x, crop.y)
     ctx.rotate(crop.rotation * Math.PI / 180)
@@ -73,7 +76,7 @@ Page({
   points(e) {
     const box = this._bounds
     return Array.from(e.touches).slice(0, 2).map(touch => ({ x: (touch.clientX - box.left) * WIDTH / box.width,
-      y: (touch.clientY - box.top) * HEIGHT / box.height }))
+      y: (touch.clientY - box.top) * this._height / box.height }))
   },
 
   onTouchStart(e) { if (this.data.ready && !this.data.exporting) this._touches = this.points(e) },
@@ -97,15 +100,16 @@ Page({
   onZoomIn() { this.zoom(1.2) },
   onZoomOut() { this.zoom(1 / 1.2) },
   onRotate() { if (this.data.ready && !this.data.exporting) { this._crop = rotateCrop(this._crop); this.draw() } },
-  onReset() { if (this.data.ready && !this.data.exporting) { this._crop = createCrop(this._image.width, this._image.height); this.draw() } },
+  onReset() { if (this.data.ready && !this.data.exporting) { this._crop = createCrop(this._image.width, this._image.height, this._height); this.draw() } },
 
   async onConfirm() {
     if (!this.data.ready || this.data.exporting) return
     this.setData({ exporting: true })
     try {
       const result = await new Promise((resolve, reject) => wx.canvasToTempFilePath({ canvas: this._canvas,
-        x: 0, y: 0, width: WIDTH, height: HEIGHT, destWidth: WIDTH, destHeight: HEIGHT,
-        fileType: 'jpg', quality: 0.92, success: resolve, fail: reject }))
+        x: 0, y: 0, width: WIDTH, height: this._height,
+        destWidth: this.data.logo ? 480 : WIDTH, destHeight: this.data.logo ? 480 : HEIGHT,
+        fileType: this.data.logo ? 'png' : 'jpg', quality: 0.92, success: resolve, fail: reject }))
       if (this._unloaded) return
       if (!result.tempFilePath) throw new Error('未生成裁剪照片，请重试')
       this._channel.emit('imageEdited', { path: result.tempFilePath })

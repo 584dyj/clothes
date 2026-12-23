@@ -1,9 +1,9 @@
 const crypto = require('crypto')
-const RULE_VERSION = 3
+const RULE_VERSION = 4
 
 // 独立云函数自包含；基础角色与 auth/categories.js 保持一致，保暖衣只作内搭。
 const ROLES = {
-  短袖: 'top', 长袖: 'top', 衬衫: 'top', 毛衣: 'top', 保暖衣: 'inner',
+  短袖: 'top', 长袖: 'top', 衬衫: 'top', 卫衣: 'top', 毛衣: 'top', 保暖衣: 'inner',
   外套: 'outer', 羽绒服: 'outer', 长裙: 'bottom', 短裙: 'bottom',
   马甲: 'layer',
   长裤: 'bottom', 短裤: 'bottom', 连衣裙: 'dress', 鞋: 'shoes',

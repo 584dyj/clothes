@@ -1,5 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
 const { loadCloud } = require('./support/cloud')
 const { loadPage } = require('./support/page')
 const { today } = require('../utils/date')
@@ -15,6 +17,18 @@ function client(cloud, intercept = async result => result) {
   return require('../utils/db')
 }
 const recommendation = () => ({ date: tomorrow(), revision: 1, items: ['a', 'b'].map(_id => ({ _id, name: _id })) })
+
+test('各编辑页及实穿弹窗左删右存，新增衣物保留保存并继续', () => {
+  for (const page of ['item', 'outfit', 'plan', 'expense', 'sticker', 'wear']) {
+    const markup = fs.readFileSync(path.join(__dirname, `../pages/${page}-edit/${page}-edit.wxml`), 'utf8')
+    const rows = [...markup.matchAll(/<view [^>]*class="(?:form-actions|actions|history-edit-actions)"[^>]*>([\s\S]*?)<\/view>/g)]
+    assert.equal(rows.length, page === 'wear' ? 2 : 1, page)
+    for (const [, row] of rows) {
+      assert.match(row, /wx:if="{{id}}"[\s\S]*bindtap="onDelete"[\s\S]*bindtap="onSave"/, page)
+      if (page === 'item') assert.match(row, /bindtap="onSave"[\s\S]*wx:if="{{!id}}"[^>]*bindtap="onSaveAndContinue"/)
+    }
+  }
+})
 
 test('新增请求按账号及集合隔离，并发和乱序重试复用记录，修改后的记录不会被覆盖', async () => {
   const cloud = setup()

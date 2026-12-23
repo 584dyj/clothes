@@ -244,17 +244,17 @@ test('分类统计按金额降序且同价保留类别顺序，袜子与其他�
   })
   await page.loadStats()
   assert.deepEqual(Array.from(page.data.categoryStats, row => row.name), [...CATEGORIES.slice(2)].reverse().concat(CATEGORIES.slice(0, 2)))
-  assert.equal(page.data.totalItems, 20)
-  assert.equal(page.data.totalSpent, 190.21)
-  assert.equal(page.data.itemSpent, 190.21)
+  assert.equal(page.data.totalItems, 21)
+  assert.equal(page.data.totalSpent, 210.22)
+  assert.equal(page.data.itemSpent, 210.22)
   assert.equal(page.data.emptyCategoryCount, 0)
   assert.equal(page.data.totalOutfits, 1)
-  assert.equal(page.data.categoryStats.reduce((sum, row) => sum + row.count, 0), 20)
-  assert.equal(page.data.categoryStats.reduce((sum, row) => sum + Math.round(row.spent * 100), 0), 19021)
+  assert.equal(page.data.categoryStats.reduce((sum, row) => sum + row.count, 0), 21)
+  assert.equal(page.data.categoryStats.reduce((sum, row) => sum + Math.round(row.spent * 100), 0), 21022)
   const byCategory = Object.fromEntries(page.data.categoryStats.map(row => [row.name, row]))
   for (const [category, count, spent, percent] of [
-    ['连衣裙', 1, 10.01, 5], ['挂件', 1, 16.01, 5], ['配饰', 1, 15.01, 5],
-    ['包袋', 1, 17.01, 5], ['其他', 2, 19.03, 10], ['马甲', 1, 1.51, 5]
+    ['卫衣', 1, 6.01, 5], ['连衣裙', 1, 11.01, 5], ['挂件', 1, 17.01, 5], ['配饰', 1, 16.01, 5],
+    ['包袋', 1, 18.01, 5], ['其他', 2, 20.03, 10], ['马甲', 1, 1.51, 5]
   ]) {
     assert.equal(byCategory[category].count, count, category)
     assert.equal(byCategory[category].spent, spent, category)

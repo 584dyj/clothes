@@ -38,13 +38,52 @@ test('profile 返回头像、用户名和新账号保存的注册码', async () 
   const result = await main({ action: 'profile' })
 
   assert.equal(result.success, true)
-  assert.deepEqual({ ...result.profile }, {
+  assert.deepEqual(structuredClone(result.profile), {
     pendingCleanup: false,
     username: 'alice',
     registerCode: 'CODE-1',
     avatarFileID: 'cloud://avatar-1',
+    brandLogos: [],
     cityName: ''
   })
+})
+
+test('品牌图标验证归属、写入冲突和上传票据，补偿清理保留已提交的图标', async () => {
+  const cloud = loadCloud({
+    users: [{ _id: 'a', openid: 'openid-1' }, { _id: 'b', openid: 'openid-2' }],
+    clothes: [{ _openid: 'openid-1', brand: 'Nike' }, { _openid: 'openid-2', brand: 'Nike' }]
+  })
+  const save = (fileID, name = 'Nike', previousFileID = '') =>
+    cloud.main({ action: 'updateProfile', brandLogo: { name, fileID, previousFileID } })
+  const fileID = 'cloud://env/' + (await cloud.main({ action: 'prepareUpload', directory: 'avatars', ext: 'png' })).cloudPath
+  cloud.setOpenid('openid-2')
+  assert.equal((await save(fileID)).success, false)
+  cloud.setOpenid('openid-1')
+  assert.equal((await save(fileID, ' ')).success, false)
+  assert.equal((await save(fileID, '其他品牌')).success, false)
+  assert.equal((await save(fileID)).success, true)
+  assert.equal((await save(fileID)).success, true)
+  assert.equal((await save('')).success, false)
+  assert.equal((await cloud.main({ action: 'updateProfile', avatarFileID: fileID })).success, false)
+  await cloud.main({ action: 'removeImage', fileID })
+  assert.deepEqual(cloud.deletedFiles, [])
+  assert.deepEqual((await cloud.main({ action: 'profile' })).profile.brandLogos, [{ name: 'Nike', fileID }])
+  cloud.setOpenid('openid-2')
+  assert.equal((await cloud.main({ action: 'profile' })).profile.brandLogos.length, 0)
+  assert.equal((await save('', 'Nike', fileID)).success, false)
+  assert.equal(cloud.records.users[0].brandLogos.length, 1)
+  cloud.setOpenid('openid-1')
+  const next = 'cloud://env/' + (await cloud.main({ action: 'prepareUpload', directory: 'avatars', ext: 'png' })).cloudPath
+  cloud.faults.before = (name, op) => { if (name === 'cleanup_jobs' && op === 'set') throw Error('offline') }
+  assert.equal((await save(next, 'Nike', fileID)).success, false)
+  assert.equal(cloud.records.users[0].brandLogos[0].fileID, fileID)
+  assert.equal(cloud.records.upload_tickets.at(-1).target, undefined)
+  cloud.faults.before = null
+  assert.equal((await save(next, 'Nike', fileID)).success, true)
+  assert.equal((await save('', 'Nike', fileID)).success, false)
+  assert.equal(cloud.records.users[0].brandLogos[0].fileID, next)
+  await cloud.main({ action: 'retryCleanup' })
+  assert.deepEqual(cloud.deletedFiles, [fileID])
 })
 
 test('profile 为旧账号从注册码集合补取注册码', async () => {

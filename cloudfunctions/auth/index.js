@@ -9,7 +9,7 @@
  *  - check：openid 是否已绑定账号 → 自动登录
  *  - login：账号+密码登录，成功后把当前 openid 绑定到该账号（下次免登录）
  *  - register：注册码 + 账号 + 密码 注册，绑定 openid
- *  - profile / updateProfile：读取账号资料和保存头像
+ *  - profile / updateProfile：读取账号资料和保存头像、品牌图标
  *  - logout：保留 openid 绑定并暂停自动登录
  *
  * 密码安全：scrypt 加盐哈希存储，前端永远拿不到明文；users 集合权限必须设为"所有用户不可读写"，
@@ -359,6 +359,7 @@ async function main(event = {}) {
           username: user.username,
           registerCode,
           avatarFileID: user.avatarFileID || '',
+          brandLogos: user.brandLogos || [],
           cityName: user.cityName || ''
         }
       }
@@ -368,8 +369,13 @@ async function main(event = {}) {
     }
   }
 
-  // ---------- 保存头像 ----------
+  // ---------- 保存品牌图标或头像 ----------
   if (action === 'updateProfile') {
+    if (event.brandLogo !== undefined) {
+      const user = await requireLoggedInUser(openid)
+      await dataApi.saveBrandLogo({ db, user, openid, brandLogo: event.brandLogo })
+      return { success: true }
+    }
     const avatarFileID = typeof event.avatarFileID === 'string' ? event.avatarFileID : ''
     if (!avatarFileID || !avatarFileID.startsWith('cloud://') || avatarFileID.length > 1024) {
       return { success: false, error: '头像文件无效' }

@@ -22,16 +22,16 @@ function setup(clothes = wardrobe()) {
 }
 const change = rec => ({ operation: 'change', date: rec.date, revision: rec.revision })
 
-test('规则升级时站内旧方案重新匹配马甲，不继续复用缺少叠穿规则的缓存', async () => {
-  const { cloud, run } = setup([...wardrobe(), item('vest', '马甲')])
+test('规则升级时站内旧方案重新匹配卫衣与马甲', async () => {
+  const { cloud, run } = setup([item('hoodie', '卫衣'), item('pants', '长裤'), item('vest', '马甲')])
   const first = (await run()).recommendation
   const saved = cloud.records.ai_cache.find(row => row.status === 'daily')
-  saved.signature = JSON.stringify(['500156', saved.weather])
-  saved.items = saved.items.filter(row => row.category !== '马甲')
-  saved.itemIds = saved.itemIds.filter(id => id !== 'vest')
+  saved.signature = JSON.stringify([3, '500156', saved.weather])
+  saved.items = saved.items.filter(row => row.category === '长裤')
+  saved.itemIds = ['pants']
   const refreshed = await run()
   assert.ok(refreshed.recommendation.revision > first.revision)
-  assert.ok(refreshed.recommendation.itemIds.includes('vest'))
+  assert.deepEqual(refreshed.recommendation.itemIds, ['hoodie', 'pants', 'vest'])
   assert.match(refreshed.message, /推荐规则.*已更新/)
 })
 

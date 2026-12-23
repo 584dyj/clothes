@@ -121,8 +121,8 @@
 
   <view wx:if="{{linkError}}" class="link-error">{{linkError}}</view>
   <view class="form-actions">
-    <button class="btn-primary" bindtap="onSave" disabled="{{saving || !ready}}">{{createdOutfitId ? (linkNeedsReturn ? '返回实穿' : '重试关联') : '保存'}}</button>
     <button wx:if="{{id}}" class="btn-danger" bindtap="onDelete" disabled="{{saving || !ready}}">删除</button>
+    <button class="btn-primary" bindtap="onSave" disabled="{{saving || !ready}}">{{createdOutfitId ? (linkNeedsReturn ? '返回实穿' : '重试关联') : '保存'}}</button>
   </view>
 
   <wheel-picker

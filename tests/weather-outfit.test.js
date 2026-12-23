@@ -40,6 +40,16 @@ test('独立部署的搭配角色与已有分类一致，保暖衣只作内搭',
   }
 })
 
+test('卫衣按季节作为上装，换这件保留下装且不换成长袖', () => {
+  const items = [item('hoodie', '卫衣'), item('winter', '卫衣', ['冬']), item('pants', '长裤')]
+  const current = buildRecommendation(weather(), items, options)
+  assert.deepEqual(current.itemIds, ['hoodie', 'pants'])
+  items.push(item('long', '长袖'))
+  assert.equal(replaceItem(weather(), items, current, 'hoodie', options), null)
+  items.push(item('crew', '卫衣'))
+  assert.deepEqual(replaceItem(weather(), items, current, 'hoodie', options).itemIds, ['crew', 'pants'])
+})
+
 test('马甲只按季节入选，不设额外温度阈值，包含历史春秋标签', () => {
   for (const high of [5, 8, 12, 13, 17, 18, 23, 27, 28, 35]) {
     for (const seasons of [['冬'], ['春秋'], ['夏'], ['春'], ['秋'], []]) {

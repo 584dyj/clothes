@@ -119,7 +119,7 @@ Component({
 
     onBulkBrandInput(e) {
       if (!this.data.bulkOpen || this.data.processing || this.data.saving) return
-      this.setData({ bulkBrand: e.detail.value, brandKey: 'bulk', brandSuggestions: brandSuggestions(this._brandNames, e.detail.value) })
+      this.setData({ bulkBrand: e.detail.value, ...this.brandHints('bulk', e.detail.value) })
     },
 
     onBulkSeasonTap(e) {
@@ -289,33 +289,39 @@ Component({
     onInput(e) {
       const { key, field } = e.currentTarget.dataset
       this.patchCard(key, { [field]: e.detail.value, error: '' })
-      if (field === 'brand') this.setData({ brandKey: key, brandSuggestions: brandSuggestions(this._brandNames, e.detail.value) })
+      if (field === 'brand') this.setData(this.brandHints(key))
+    },
+
+    brandHints(key, input) {
+      const value = input ?? (key === 'bulk' ? this.data.bulkBrand : this.card(key)?.brand)
+      const others = this.unsavedCards().filter(card => card.key !== key).map(card => card.brand)
+      return { brandKey: key, brandSuggestions: brandSuggestions(others.concat(this._brandNames || []), value) }
     },
 
     async onBrandFocus(e) {
-      this.setData({ brandKey: e.currentTarget.dataset.key, brandSuggestions: [] })
+      this.setData(this.brandHints(e.currentTarget.dataset.key))
       try {
         const brands = await db.listBrands()
         if (this._unloaded) return
         this._brandNames = brands
-        const value = this.data.brandKey === 'bulk' ? this.data.bulkBrand : this.card(this.data.brandKey)?.brand || ''
-        this.setData({ brandSuggestions: brandSuggestions(this._brandNames, value) })
+        if (this.data.brandKey) this.setData(this.brandHints(this.data.brandKey))
       } catch (error) {
-        if (!this._unloaded) wx.showToast({ title: '品牌建议加载失败，可手动填写', icon: 'none' })
+        if (!this._unloaded && this.data.brandKey) wx.showToast({ title: '历史品牌加载失败，可手动填写', icon: 'none' })
       }
     },
 
     onBrandPick(e) {
-      const brand = e.currentTarget.dataset.brand, card = this.card(this.data.brandKey)
-      if (this.data.brandKey === 'bulk') {
-        if (this.data.bulkOpen && !this.data.processing && !this.data.saving && this.data.brandSuggestions.includes(brand)) {
-          this.setData({ bulkBrand: brand, brandSuggestions: [] })
-        }
-        return
+      const { key = this.data.brandKey, brand } = e.currentTarget.dataset
+      if (key !== this.data.brandKey || this.data.saving || !this.data.brandSuggestions.includes(brand)) return
+      if (key === 'bulk') {
+        if (!this.data.bulkOpen || this.data.processing) return
+        this.setData({ bulkBrand: brand })
+      } else {
+        const card = this.card(key)
+        if (this.data.bulkOpen || !card || card.status === 'saved') return
+        this.patchCard(key, { brand, error: '' })
       }
-      if (this.data.saving || !card || card.status === 'saved' || !this.data.brandSuggestions.includes(brand)) return
-      this.patchCard(card.key, { brand, error: '' })
-      this.setData({ brandSuggestions: [] })
+      this.setData({ brandKey: '', brandSuggestions: [] })
     },
 
     onCategoryTap(e) {

@@ -19,10 +19,10 @@
     </view>
   </view>
 
-  <block wx:if="{{!loading && !loadError}}">
-    <button class="btn-primary save-btn" bindtap="onSave" disabled="{{saving || !ready}}">保存</button>
-    <button wx:if="{{id}}" class="btn-danger delete-btn" bindtap="onDelete" disabled="{{saving || !ready}}">删除</button>
-  </block>
+  <view wx:if="{{!loading && !loadError}}" class="form-actions">
+    <button wx:if="{{id}}" class="btn-danger" bindtap="onDelete" disabled="{{saving || !ready}}">删除</button>
+    <button class="btn-primary" bindtap="onSave" disabled="{{saving || !ready}}">保存</button>
+  </view>
 
   <wheel-picker
     show="{{picker.show}}"

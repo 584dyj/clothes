@@ -46,6 +46,17 @@ test('月预算按上海月份及整数分汇总，穿着数据不在500条处�
   assert.equal(result.assessment.verdict.code, 'consider')
 })
 
+test('卫衣购买评估仅将同季卫衣列为相似款，按上装匹配下装和填补缺口', () => {
+  const hoodie = { category: '卫衣', seasons: ['春秋'] }
+  const value = purchase.validate(candidate(hoodie))
+  const pants = item('pants', { category: '长裤', seasons: ['春秋'] })
+  const selected = purchase.selectItems(value, [pants, item('same', hoodie),
+    item('other', { ...hoodie, category: '长袖' }), item('winter', { ...hoodie, seasons: ['冬'] })])
+  assert.deepEqual(selected.similar.map(row => row.id), ['same'])
+  assert.deepEqual(selected.matches.map(row => row.id), ['pants'])
+  assert.deepEqual(purchase.evaluate(value, [pants], [], []).filledGaps, ['春秋季缺少上衣'])
+})
+
 test('马甲购买评估只计内层上衣与连衣裙互补，不消除上衣缺口', () => {
   const vest = purchase.validate(candidate({ category: '马甲' }))
   const wardrobe = [item('top'), item('dress', { category: '连衣裙' }), item('pants', { category: '长裤' }),

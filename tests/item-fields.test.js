@@ -115,7 +115,7 @@ test('三个录入入口的适合季节均为单选', async () => {
   assert.deepEqual(Array.from(legacy.data.selectedSeasons), ['春秋'])
 })
 
-test('服务端识别清洗结果联调三处回填，19类可基础保存，其他及未知类别不能购买评估', async () => {
+test('服务端识别清洗结果联调三处回填，20 类可基础保存，其他及未知类别不能购买评估', async () => {
   const cases = [...CATEGORIES.map(category => ({ category, subcategory: '袜子' })),
     { category: '配饰', subcategory: '其他' },
     ...['上衣', '下装', '包', '袜子', '未知', ''].map(category => ({ category, subcategory: '袜子' }))]

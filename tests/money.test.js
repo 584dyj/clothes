@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const { loadCloud } = require('./support/cloud')
 const { loadPage, loadComponent } = require('./support/page')
 const { priceOf, centsOf } = require('../utils/money')
-const { inventory, getInventory } = require('../cloudfunctions/auth/recommend')
+const { inventory, getInventory, INVENTORY_CACHE_VERSION } = require('../cloudfunctions/auth/recommend')
 const purchase = require('../cloudfunctions/auth/purchase')
 
 test('未填价格与0元在单件、批量保存及服务端往返中保持区别', async () => {
@@ -128,5 +128,5 @@ test('预算与AI画像保留缺价并重建旧缓存，预算缺失提示不将
   cache.items.find(item => item.id === 'missing').price = 0
   const rebuilt = await getInventory(cloud.db, 'openid-1')
   assert.equal(rebuilt.items.find(item => item.id === 'missing').price, null)
-  assert.equal(cloud.records.ai_cache[0].strategyVersion, 5)
+  assert.equal(cloud.records.ai_cache[0].strategyVersion, INVENTORY_CACHE_VERSION)
 })

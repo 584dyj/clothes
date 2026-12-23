@@ -18,10 +18,10 @@
       </view>
       <view class="field">
         <text class="label">品牌</text>
-        <input class="input" value="{{bulkBrand}}" maxlength="100" placeholder="留空不修改" data-key="bulk" bindinput="onBulkBrandInput" bindfocus="onBrandFocus" />
+        <input class="input" value="{{bulkBrand}}" maxlength="100" cursor-spacing="120" placeholder="留空不修改" data-key="bulk" bindinput="onBulkBrandInput" bindfocus="onBrandFocus" />
       </view>
       <view wx:if="{{brandKey === 'bulk' && brandSuggestions.length}}" class="brand-suggestions" aria-label="已有品牌建议">
-        <button wx:for="{{brandSuggestions}}" wx:key="*this" size="mini" data-brand="{{item}}" bindtap="onBrandPick">{{item}}</button>
+        <button wx:for="{{brandSuggestions}}" wx:key="*this" size="mini" data-key="bulk" data-brand="{{item}}" bindtap="onBrandPick">{{item}}</button>
       </view>
       <view class="field field-column">
         <text class="label">季节</text>
@@ -104,10 +104,10 @@
           </view>
           <view class="field">
             <text class="label">品牌</text>
-            <input class="input" value="{{item.brand}}" placeholder="衣服的品牌是……" data-key="{{item.key}}" data-field="brand" bindinput="onInput" bindfocus="onBrandFocus" />
+            <input class="input" value="{{item.brand}}" maxlength="100" cursor-spacing="120" placeholder="衣服的品牌是……" data-key="{{item.key}}" data-field="brand" bindinput="onInput" bindfocus="onBrandFocus" />
           </view>
           <view wx:if="{{brandKey === item.key && brandSuggestions.length}}" class="brand-suggestions" aria-label="已有品牌建议">
-            <button wx:for="{{brandSuggestions}}" wx:for-item="brand" wx:key="*this" size="mini" data-brand="{{brand}}" bindtap="onBrandPick">{{brand}}</button>
+            <button wx:for="{{brandSuggestions}}" wx:for-item="brand" wx:key="*this" size="mini" data-key="{{item.key}}" data-brand="{{brand}}" bindtap="onBrandPick">{{brand}}</button>
           </view>
           <view class="field">
             <text class="label">价格</text>

@@ -3,7 +3,7 @@
 // scene 完全独立。本文件不 require wx-server-sdk，db/cloud/天气请求均由入口或测试注入。
 const crypto = require('crypto')
 const https = require('https')
-const { buildRecommendation, replaceItem, sameReplacementCategory, RULE_VERSION } = require('./outfit')
+const { buildRecommendation, replaceItem, sameReplacementCategory, ROLES, RULE_VERSION } = require('./outfit')
 
 const PAGE_SIZE = 100
 const SCENE = 'weather-alert'
@@ -168,7 +168,7 @@ async function recommendationContext(db, openid, date) {
     if (!row || row._openid !== openid) continue
     // 站内已生成方案和成功推送参与轮换；预览及失败文档不参与。
     if (!['sent', 'daily'].includes(row.status) && (row.status || !await readDoc(db.collection('subscriptions').doc(sentId(openid, shiftDate(row.date, -1)))))) continue
-    const bodyIds = (row.items || []).filter(item => ['短袖', '长袖', '衬衫', '毛衣', '长裙', '短裙', '长裤', '短裤', '连衣裙'].includes(item.category)).map(item => item._id)
+    const bodyIds = (row.items || []).filter(item => ['top', 'bottom', 'dress'].includes(ROLES[item.category])).map(item => item._id)
     history.push({ ...row, bodyKey: row.bodyKey || bodyIds.sort().join('|') })
   }
   return { items, history, wearRecords }

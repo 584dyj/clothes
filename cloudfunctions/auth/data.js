@@ -192,6 +192,7 @@ function cleanData(collection, input, previous = null, restoring = false) {
 async function activeUser(tx, user, openid) {
   const current = await readDoc(tx.collection('users').doc(user._id))
   if (!current || current.openid !== openid || current.autoLoginEnabled === false) throw new Error('登录状态已失效')
+  return current
 }
 
 // 衣物或穿着记录每次增删改递增版本号，驱动衣橱画像缓存（ai_cache）失效重建。
@@ -205,11 +206,36 @@ async function bumpWardrobeVersion(tx, openid, expectedVersion) {
 
 async function saveAvatar({ db, user, openid, avatarFileID }) {
   await db.runTransaction(async tx => {
-    await activeUser(tx, user, openid)
-    const current = await readDoc(tx.collection('users').doc(user._id))
+    const current = await activeUser(tx, user, openid)
     await claimImage(tx, openid, avatarFileID, current.avatarFileID, 'users/' + user._id)
     await tx.collection('users').doc(user._id).update({ data: { avatarFileID } })
     if (current.avatarFileID !== avatarFileID) await queueImage(tx, openid, current.avatarFileID)
+  })
+}
+
+async function saveBrandLogo({ db, user, openid, brandLogo }) {
+  const { name, fileID, previousFileID } = brandLogo || {}
+  if (typeof name !== 'string' || !name.trim() || name.length > 100 ||
+      typeof previousFileID !== 'string' || previousFileID.length > 1024 || typeof fileID !== 'string' ||
+      (fileID && !/^cloud:\/\/[^/]+\/avatars\//.test(fileID))) throw new Error('品牌或图标无效')
+  const key = name.trim().toLowerCase()
+  if (fileID) {
+    const { brands } = await listBrands({ db, openid })
+    if (!brands.some(brand => brand.toLowerCase() === key)) throw new Error('该品牌已不在衣橱中，请刷新')
+  }
+  await db.runTransaction(async tx => {
+    const current = await activeUser(tx, user, openid)
+    // 品牌名可能含句点等特殊字符，按值保存在个人资料中。
+    const logos = current.brandLogos || []
+    const previous = logos.find(logo => logo.name.toLowerCase() === key)?.fileID || ''
+    if (fileID && previous === fileID) return
+    if (previous !== previousFileID) throw new Error('该品牌图标已更新，请刷新后重试')
+    if (!previous && !fileID) throw new Error('该品牌尚未上传图标')
+    await claimImage(tx, openid, fileID, previous, 'brandLogo/' + user._id)
+    const brandLogos = logos.filter(logo => logo.name.toLowerCase() !== key)
+    if (fileID) brandLogos.push({ name: name.trim(), fileID })
+    await tx.collection('users').doc(user._id).update({ data: { brandLogos } })
+    await queueImage(tx, openid, previous)
   })
 }
 
@@ -241,6 +267,10 @@ async function retryCleanup({ db, cloud, openid }) {
           // 旧客户端可写任意 fileID；缺少服务端归属证明时不能用管理员权限删除。
           await db.collection('cleanup_jobs').doc(job._id).update({ data: { state: 'review', lastError: '旧图片需管理员核验归属后清理', updatedAt: new Date() } })
           continue
+        }
+        if (ticket.target?.startsWith('brandLogo/')) {
+          const owner = await readDoc(db.collection('users').doc(ticket.target.split('/')[1]))
+          if (owner?.brandLogos?.some(logo => logo.fileID === job.fileID)) throw new Error('品牌仍在使用该图标，已保留')
         }
         for (const [collection, field] of [['clothes', 'imageFileID'], ['outfits', 'imageFileID'], ['users', 'avatarFileID'], ['stickers', 'imageFileID'], ['stickers', 'doneImageFileID']]) {
           const refs = await db.collection(collection).where({ [field]: job.fileID }).limit(1).get()
@@ -448,5 +478,5 @@ async function handle(context) {
   return { success: true, _id: targetId, cleanupFailed }
 }
 
-module.exports = { handle, saveAvatar, readDoc, listBrands, FIELDS, cleanData, claimImage,
+module.exports = { handle, saveAvatar, saveBrandLogo, readDoc, listBrands, FIELDS, cleanData, claimImage,
   bumpWardrobeVersion, wearKey, hasSameWearRecord, wardrobeMetaId }

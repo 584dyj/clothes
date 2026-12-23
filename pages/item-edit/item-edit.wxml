@@ -134,9 +134,9 @@
     <label><checkbox value="season" checked="{{reuseSeason}}" color="#3a3835" disabled="{{saving || scanning || editingImage}}" />季节</label>
   </checkbox-group>
   <view class="form-actions">
+    <button wx:if="{{id}}" class="btn-danger" bindtap="onDelete" disabled="{{saving || editingImage || !ready}}">删除</button>
     <button class="btn-primary" bindtap="onSave" disabled="{{saving || scanning || editingImage || !ready}}">保存</button>
     <button wx:if="{{!id}}" class="btn-secondary" bindtap="onSaveAndContinue" disabled="{{saving || scanning || editingImage || !ready}}">保存并继续</button>
-    <button wx:if="{{id}}" class="btn-danger" bindtap="onDelete" disabled="{{saving || editingImage || !ready}}">删除</button>
   </view>
   </block>
 

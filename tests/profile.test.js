@@ -3,6 +3,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const { loadPage } = require('./support/page')
+const { loadCloud } = require('./support/cloud')
 const streak = require('../utils/streak')
 
 let page
@@ -38,6 +39,91 @@ test('最常用品牌按衣物件数计算并忽略空品牌', () => {
 test('空衣橱返回空偏好', () => {
   assert.equal(page.findMostExpensive([]), null)
   assert.equal(page.findFavoriteBrand([]), null)
+})
+
+test('品牌图标跟随账号和品牌，换榜再回榜、更换、取消及删除互不干扰', async () => {
+  const clothes = ['A.B', ' A.B ', 'C'].map((brand, i) => ({ _openid: 'openid-1', _id: String(i), brand }))
+  const cloud = loadCloud({ clothes, users: [{ _id: 'user', openid: 'openid-1' }] })
+  const call = async data => {
+    const result = await cloud.main(data)
+    if (!result.success) throw Error(result.error)
+    return result
+  }
+  let action = 0, confirm = false
+  const events = []
+  const profile = loadPage('profile', {
+    listItems: async () => cloud.records.clothes, listWearRecords: async () => [], cleanupStatus: async () => ({}),
+    chooseImage: async sources => { events.push(sources[0]); return '/original' },
+    editImage: async (path, mode) => { events.push(path, mode); return '/logo.png' },
+    uploadImage: async (path, directory) => {
+      events.push(path, directory)
+      return 'cloud://env/' + (await call({ action: 'prepareUpload', directory, ext: 'png' })).cloudPath
+    },
+    removeImage: fileID => call({ action: 'removeImage', fileID })
+  }, {
+    showActionSheet: options => options.success({ tapIndex: action }),
+    showModal: options => options.success({ confirm })
+  }, {
+    profile: async () => (await call({ action: 'profile' })).profile,
+    updateProfile: data => call({ action: 'updateProfile', ...data })
+  })
+  await profile.loadData()
+  assert.equal(profile.data.favoriteBrand.count, 2)
+  await profile.onBrandLogoTap()
+  assert.deepEqual(events, ['album', '/original', 'logo', '/logo.png', 'avatars'])
+  const first = profile.data.brandLogoFileID
+  assert.match(first, /^cloud:\/\/env\/avatars\//)
+  cloud.records.clothes[1].brand = 'C'
+  await profile.loadData()
+  assert.equal(profile.data.favoriteBrand.name, 'C')
+  assert.equal(profile.data.brandLogoFileID, '')
+  await profile.onBrandLogoTap()
+  const second = profile.data.brandLogoFileID
+  assert.ok(second && second !== first)
+  cloud.records.clothes[0].brand = 'a.b'
+  cloud.records.clothes[1].brand = 'a.b'
+  await profile.loadData()
+  assert.equal(profile.data.brandLogoFileID, first)
+  await profile.onBrandLogoTap()
+  const updated = profile.data.brandLogoFileID
+  assert.ok(updated && updated !== first)
+  assert.deepEqual(cloud.deletedFiles, [first])
+  action = 1
+  await profile.onBrandLogoTap()
+  assert.equal(profile.data.brandLogoFileID, updated)
+  confirm = true
+  await profile.onBrandLogoTap()
+  await profile.loadData()
+  assert.equal(profile.data.brandLogoFileID, '')
+  assert.deepEqual(cloud.deletedFiles, [first, updated])
+  cloud.records.clothes[1].brand = 'C'
+  await profile.loadData()
+  assert.equal(profile.data.brandLogoFileID, second)
+  cloud.records.clothes = []
+  await profile.loadData()
+  assert.equal(profile.data.favoriteBrand, null)
+  assert.equal(profile.data.otherBrandLogos[0].fileID, second)
+  await profile.onBrandLogoTap({ currentTarget: { dataset: { remove: second } } })
+  assert.equal(profile.data.otherBrandLogos.length, 0)
+  assert.deepEqual(cloud.deletedFiles, [first, updated, second])
+})
+
+test('取消裁剪和保存失败保留原图标，仅回收未提交的新图', async () => {
+  const removed = []
+  let cancel = true
+  const profile = loadPage('profile', {
+    chooseImage: async () => '/original', editImage: async () => { if (cancel) throw Error('cancel'); return '/new' },
+    uploadImage: async () => 'cloud://new', removeImage: async id => removed.push(id), cleanupStatus: async () => ({})
+  }, { showActionSheet: options => options.success({ tapIndex: 0 }) },
+  { updateProfile: async () => { throw Error('offline') } })
+  profile.setData({ favoriteBrand: { name: 'A' }, brandLogoFileID: 'cloud://old' })
+  await profile.onBrandLogoTap()
+  assert.deepEqual(removed, [])
+  cancel = false
+  await profile.onBrandLogoTap()
+  assert.deepEqual(removed, ['cloud://new'])
+  assert.equal(profile.data.brandLogoFileID, 'cloud://old')
+  assert.equal(profile.data.logoSaving, false)
 })
 
 // ---------- 连续打卡（W3） ----------
@@ -77,7 +163,7 @@ test('个人页加载展示连续打卡卡片与城市', async () => {
   assert.equal(profile.data.monthCheckins, expectedMonthDays)
 })
 
-test('个人页全量偏好包含十九类与其他，手工穿着打卡保留原引用', async () => {
+test('个人页全量偏好包含卫衣和其他，手工穿着打卡保留原引用', async () => {
   const { CATEGORIES } = require('../cloudfunctions/auth/categories')
   const items = CATEGORIES.map((category, index) => ({
     _id: `item-${category}`, category, name: category, brand: '全量品牌', price: index + 1,
@@ -95,9 +181,9 @@ test('个人页全量偏好包含十九类与其他，手工穿着打卡保留�
     cleanupStatus: async () => ({ pendingCleanup: false })
   }, {}, { profile: async () => ({ username: 'alice' }) })
   await profile.loadData()
-  assert.equal(profile.data.favoriteBrand.count, 19)
+  assert.equal(profile.data.favoriteBrand.count, 20)
   assert.equal(profile.data.mostExpensive.name, '其他')
-  assert.equal(profile.data.mostExpensive.price, 19)
+  assert.equal(profile.data.mostExpensive.price, 20)
   assert.equal(profile.data.hasWearRecords, true)
   assert.equal(profile.data.streakDays, 2)
   assert.equal(profile.data.monthCheckins, new Set(records.map(record => record.date).filter(date => date.startsWith(today.slice(0, 7)))).size)
